@@ -1,161 +1,247 @@
-import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import Particles, { initParticlesEngine } from "@tsparticles/react";
-import { loadLinksPreset } from "@tsparticles/preset-links";
-import SearchBar from './components/SearchBar.jsx';
-import ProfileCard from './components/ProfileCard.jsx';
-import SkeletonCard from './components/SkeletonCard.jsx';
-import ThemeToggle from './components/ThemeToggle.jsx';
-import { useTheme } from './context/ThemeContext.jsx';
-import { FaStar } from 'react-icons/fa'; // <<<--- IMPORTANDO ÍCONE
-import './index.css';
+import { useEffect, useRef, useState } from 'react'
+import { wakeServer } from './api.js'
+import { examples, texts } from './texts.js'
+import { useSearch } from './useSearch.js'
 
-const gridContainerVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.15, delayChildren: 0.2 } } };
-const gridItemVariants = { hidden: { opacity: 0, y: 50, scale: 0.8 }, show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 100 } } };
-const MIN_RELEVANCE_SCORE = 0.1;
+const WAKING_AFTER = 4_000
 
-function App() {
-  const [allResults, setAllResults] = useState([]);
-  const [error, setError] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchMode, setSearchMode] = useState('neural');
-  const [particlesLoaded, setParticlesLoaded] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
-  const { theme } = useTheme();
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+export default function App() {
+  const [language, setLanguage] = useState(() =>
+    navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en',
+  )
+  const { mode, query, setQuery, result, run, reset } = useSearch()
+  const t = texts[language]
+
+  const form = useRef(null)
+  const justAsked = useRef(false)
+
+  useEffect(wakeServer, [])
+
+  // On a phone the answer starts below the fold, so asking brings the form to the top.
+  useEffect(() => {
+    if (!justAsked.current || result.status === 'idle') return
+    justAsked.current = false
+    form.current.scrollIntoView()
+  }, [result])
 
   useEffect(() => {
-    initParticlesEngine(async (engine) => { await loadLinksPreset(engine); }).then(() => { setParticlesLoaded(true); });
-  }, []);
+    document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
+    document.title = `DevFinder: ${t.title.toLowerCase()}`
+  }, [language, t])
 
-  const handleSearch = async (query, mode) => {
-    setHasSearched(false);
-    setIsLoading(true);
-    setAllResults([]);
-    setError(null);
-    let url = '';
-    let isListResult = false;
+  function ask(nextMode, text) {
+    justAsked.current = true
+    run(nextMode, text)
+  }
 
-    if (mode === 'neural') {
-      url = `${apiUrl}/api/v1/neural-search?q=${encodeURIComponent(query)}`;
-      isListResult = true;
-    } else {
-      url = `${apiUrl}/api/v1/user/${encodeURIComponent(query)}`;
-      isListResult = false;
-    }
-
-    try {
-      console.log(`Buscando em: ${url} (Modo: ${mode})`);
-      const response = await fetch(url);
-      const data = await response.json();
-      if (!response.ok) { throw new Error(data.detail || `Erro ao buscar (Modo: ${mode})`); }
-      if (isListResult) {
-        setAllResults(data);
-      } else {
-        setAllResults([data]);
-      }
-    } catch (err) {
-      setError(err.message);
-      setAllResults([]);
-    } finally {
-      setIsLoading(false);
-      setHasSearched(true);
-    }
-  };
-
-  const handleModeChange = (newMode) => {
-    setSearchMode(newMode);
-    setAllResults([]);
-    setError(null);
-    setHasSearched(false);
-  };
-
-  const particlesOptions = {
-    preset: "links",
-    background: { color: { value: 'transparent' } },
-    particles: {
-      color: { value: theme === 'light' ? '#333333' : '#ffffff' },
-      links: { color: theme === 'light' ? '#666666' : '#ffffff', distance: 150, enable: true, opacity: 0.2, width: 1 },
-      move: { enable: true, speed: 1 },
-      number: { density: { enable: true, area: 800 }, value: 50 },
-      opacity: { value: 0.3 },
-      shape: { type: "circle" },
-      size: { value: { min: 1, max: 3 } },
-    },
-    interactivity: {
-      events: { onHover: { enable: true, mode: "repulse" }, onClick: { enable: false } },
-      modes: { repulse: { distance: 100, duration: 0.4 } },
-    },
-    detectRetina: true,
-  };
-
-  const relevantResults = searchMode === 'neural'
-    ? allResults.filter(user => user.score >= MIN_RELEVANCE_SCORE)
-    : allResults;
-
-  if (!particlesLoaded) {
-    return <div style={{ background: 'var(--bg-color)', height: '100vh' }} />;
+  function submit(event) {
+    event.preventDefault()
+    ask(mode, query)
   }
 
   return (
-    <>
-      {particlesLoaded && (
-          <Particles
-            id="tsparticles"
-            options={particlesOptions}
-            key={theme}
-            style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: -1 }}
-          />
-      )}
-      <ThemeToggle />
-      <div className="container">
-        <header>
-            {/* <<<--- TÍTULO ALTERADO E ÍCONE ADICIONADO --->>> */}
-            <h1><FaStar style={{ verticalAlign: 'middle', marginRight: '10px' }} />DevFinder</h1>
-        </header>
-        <main>
-          <SearchBar onSearch={handleSearch} currentMode={searchMode} onModeChange={handleModeChange} />
-          <motion.div className="results-container" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} aria-live="polite">
-            {isLoading && (
-              <div aria-label="Carregando resultados">
-                <div className="profile-grid">
-                  {[...Array(3)].map((_, index) => (<SkeletonCard key={index} />))}
-                </div>
-              </div>
-            )}
-            {!isLoading && error && <p role="alert" className="error-message">Erro na busca: {error}</p>}
+    <div className="page">
+      <header className="top">
+        <a className="brand" href="./">
+          DevFinder
+        </a>
+        <button className="quiet" type="button" onClick={() => setLanguage(language === 'pt' ? 'en' : 'pt')}>
+          {t.otherLanguage}
+        </button>
+      </header>
 
-            {!isLoading && !error && relevantResults.length > 0 && (
-              <div aria-label={`${relevantResults.length} ${relevantResults.length === 1 ? 'perfil encontrado' : 'perfis encontrados'}.`}>
-                <motion.div className="profile-grid" variants={gridContainerVariants} initial="hidden" animate="show">
-                  {relevantResults.map((user) => (
-                    <motion.div
-                      key={user.username || user.login}
-                      variants={gridItemVariants}
-                      role="article"
-                      aria-labelledby={`heading-${user.username || user.login}`}
-                    >
-                      <ProfileCard user={user} isDirectSearch={searchMode === 'direct'} headingId={`heading-${user.username || user.login}`} />
-                    </motion.div>
-                  ))}
-                </motion.div>
-              </div>
-            )}
+      <main>
+        <h1>{t.title}</h1>
+        <p className="intro">{t.intro}</p>
 
-            {!isLoading && !error && hasSearched && relevantResults.length === 0 && (
-               <p role="status" className="loading-message">Nenhum perfil relevante encontrado para sua busca.</p>
-            )}
+        <form ref={form} onSubmit={submit} role="search">
+          <fieldset className="modes">
+            <legend className="hidden">{t.how}</legend>
+            {[
+              ['sentence', t.bySentence],
+              ['user', t.byUser],
+            ].map(([value, label]) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="mode"
+                  value={value}
+                  checked={mode === value}
+                  onChange={() => reset(value)}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
 
-            {!isLoading && !error && !hasSearched && (
-              <p className="loading-message">
-                {searchMode === 'neural' ? 'Descreva o perfil desejado...' : 'Digite o username exato...'}
-              </p>
-            )}
-          </motion.div>
-        </main>
-      </div>
-    </>
-  );
+          <label className="question" htmlFor="query">
+            {mode === 'user' ? t.userLabel : t.sentenceLabel}
+          </label>
+          <div className="field">
+            <input
+              id="query"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              maxLength={mode === 'user' ? 39 : 300}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck="false"
+              enterKeyHint="search"
+              required
+              aria-describedby={mode === 'sentence' ? 'hint' : undefined}
+            />
+            <button className="main" type="submit">
+              {t.search}
+            </button>
+          </div>
+          {mode === 'sentence' && (
+            <p className="hint" id="hint">
+              {t.sentenceHint}
+            </p>
+          )}
+        </form>
+
+        {mode === 'sentence' && (
+          <div className="examples">
+            <span id="try">{t.try}</span>
+            <ul aria-labelledby="try">
+              {examples.map((example) => (
+                <li key={example}>
+                  <button type="button" lang="en" onClick={() => ask('sentence', example)}>
+                    {example}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <Answer result={result} t={t} tryAgain={() => ask(mode, query)} />
+      </main>
+
+      <footer>
+        <p>{t.sample}</p>
+        <p>
+          {t.madeBy} <a href="https://eoguuga.github.io/portfolio/">Gustavo Henrick</a>. {t.code}{' '}
+          <a href="https://github.com/eoGuuga/devfinder">{t.codeOfApi}</a>,{' '}
+          <a href="https://github.com/eoGuuga/devfinder-frontend">{t.codeOfScreen}</a>.
+        </p>
+      </footer>
+    </div>
+  )
 }
 
-export default App;
+function Answer({ result, t, tryAgain }) {
+  const { status, mode, found, kind } = result
+  const slow = useSlow(status === 'loading')
+  const isUser = status === 'done' && mode === 'user'
+  const isList = status === 'done' && mode === 'sentence'
+
+  let message = ''
+  if (status === 'loading') message = slow ? t.waking : t.searching
+  if (status === 'error') message = t.errors[kind]
+  if (isUser) message = t.foundUser(found.name)
+  if (isList) message = found.length > 0 ? t.found(found.length) : t.nothing
+
+  return (
+    <section className={`answer ${status}`}>
+      {/* Always on the page, so a screen reader hears each change without hearing the whole list. */}
+      <p id="status" role="status" className={isUser ? 'hidden' : 'status'}>
+        {message}
+      </p>
+
+      {status === 'loading' && (
+        <div className="skeleton" aria-hidden="true">
+          {Array.from({ length: mode === 'user' ? 1 : 3 }, (_, row) => (
+            <div key={row} />
+          ))}
+        </div>
+      )}
+
+      {['offline', 'unavailable'].includes(kind) && (
+        <button className="quiet" type="button" onClick={tryAgain}>
+          {t.tryAgain}
+        </button>
+      )}
+
+      {isUser && <User user={found} t={t} />}
+
+      {isList && found.length > 0 && (
+        <ol className="results" aria-labelledby="status">
+          {found.map((profile, position) => (
+            <Profile key={profile.username} profile={profile} first={position === 0} t={t} />
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+function useSlow(running) {
+  const [slow, setSlow] = useState(false)
+
+  useEffect(() => {
+    if (!running) return
+    const timer = setTimeout(() => setSlow(true), WAKING_AFTER)
+    return () => {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+  }, [running])
+
+  return slow
+}
+
+function Profile({ profile, first, t }) {
+  const part = Math.round(profile.closeness * 100)
+  return (
+    <li className="profile">
+      <img src={profile.avatar} alt="" width="56" height="56" loading="lazy" />
+      <div>
+        <h2>
+          <a href={profile.url}>{profile.name}</a> <span className="username">@{profile.username}</span>
+        </h2>
+        {profile.bio && <p className="bio">{profile.bio}</p>}
+        {profile.projects.length > 0 && (
+          <p className="projects">
+            {t.projects} {profile.projects.join(', ')}
+          </p>
+        )}
+      </div>
+      <div className="closeness" role="img" aria-label={t.closeness(part)} style={{ '--part': part }}>
+        {first && <span>{t.closest}</span>}
+      </div>
+    </li>
+  )
+}
+
+function User({ user, t }) {
+  return (
+    <article className="user">
+      <div className="profile">
+        <img src={user.avatar} alt="" width="72" height="72" />
+        <div>
+          <h2>
+            {user.name} <span className="username">@{user.username}</span>
+          </h2>
+          {user.bio && <p className="bio">{user.bio}</p>}
+          {user.place && <p className="projects">{user.place}</p>}
+          <p>
+            <a href={user.url}>{t.openOnGitHub}</a>
+          </p>
+        </div>
+      </div>
+      <h3>{t.latestProjects}</h3>
+      {user.projects.length === 0 && <p className="bio">{t.noProjects}</p>}
+      <ul className="repositories">
+        {user.projects.map((project) => (
+          <li key={project.name}>
+            <a href={project.url}>{project.name}</a>
+            {project.language && <span className="language">{project.language}</span>}
+            {project.description && <p className="bio">{project.description}</p>}
+          </li>
+        ))}
+      </ul>
+    </article>
+  )
+}

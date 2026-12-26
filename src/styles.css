@@ -1,0 +1,417 @@
+:root {
+  color-scheme: dark light;
+  --ground: #0f1317;
+  --card: #161b22;
+  --line: #2b343f;
+  --text: #e6e9ef;
+  --muted: #a7b0be;
+  --green: #4ec48a;
+  --on-green: #07130d;
+  --red: #ff9a92;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground: #f7f8fa;
+    --card: #ffffff;
+    --line: #d5dbe3;
+    --text: #14181d;
+    --muted: #4f5a68;
+    --green: #12704a;
+    --on-green: #ffffff;
+    --red: #b3261e;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  background: var(--ground);
+  color: var(--text);
+  font: 1.0625rem/1.6 Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+a {
+  color: var(--green);
+  text-underline-offset: 0.2em;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 47rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 2rem;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.brand {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+  padding: 0.6rem 0;
+}
+
+.quiet {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: none;
+}
+
+.quiet:hover {
+  border-color: var(--muted);
+}
+
+main {
+  flex: 1;
+  padding: clamp(1.75rem, 7vh, 4.5rem) 0 3rem;
+}
+
+h1 {
+  max-width: 15em;
+  font-size: clamp(2rem, 6.2vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.intro {
+  max-width: 36em;
+  margin-top: 1rem;
+  color: var(--muted);
+}
+
+form {
+  margin-top: 2.25rem;
+  scroll-margin-top: 1.25rem;
+}
+
+.modes {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.modes input {
+  position: absolute;
+  opacity: 0;
+}
+
+.modes span {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.modes input:checked + span {
+  background: var(--line);
+  color: var(--text);
+}
+
+.modes input:focus-visible + span {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+
+.question {
+  display: block;
+  margin: 1.5rem 0 0.5rem;
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 3.5rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.field input:focus {
+  outline: 2px solid var(--green);
+  outline-offset: -1px;
+}
+
+.main {
+  height: 3.5rem;
+  padding: 0 1.6rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 650;
+}
+
+.main:hover {
+  filter: brightness(1.08);
+}
+
+.hint {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.examples {
+  margin-top: 1.5rem;
+}
+
+.examples ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.examples button {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: none;
+  text-align: left;
+}
+
+.examples button:hover {
+  border-color: var(--green);
+}
+
+.answer {
+  margin-top: 2.75rem;
+}
+
+.done .status {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.loading .status {
+  color: var(--muted);
+}
+
+.error .status {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--red);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.error .quiet {
+  margin-top: 0.75rem;
+}
+
+.results,
+.repositories {
+  margin-top: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.results > li,
+.repositories > li {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem 1.1rem;
+}
+
+.results .profile {
+  grid-template-columns: auto minmax(0, 1fr) 9rem;
+}
+
+.profile img {
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.profile h2 {
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.username {
+  color: var(--muted);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.bio {
+  margin-top: 0.25rem;
+  white-space: pre-line;
+}
+
+.projects {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* The distance between the sentence, at the left end, and the profile, at the dot. */
+.closeness {
+  --distance: calc((100 - var(--part)) * 1%);
+  position: relative;
+  align-self: start;
+  height: 1px;
+  margin: 0.8rem 0.4rem 0;
+  background: var(--line);
+}
+
+.closeness::before,
+.closeness::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+}
+
+.closeness::before {
+  left: 0;
+  width: var(--distance);
+  height: 2px;
+  translate: 0 -50%;
+  background: var(--green);
+}
+
+.closeness::after {
+  left: var(--distance);
+  width: 0.8rem;
+  height: 0.8rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.closeness span {
+  position: absolute;
+  top: 0.75rem;
+  left: -0.4rem;
+  color: var(--green);
+  font-size: 1rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.user h3 {
+  margin-top: 2rem;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.language {
+  margin-left: 0.75rem;
+  color: var(--muted);
+}
+
+.skeleton div {
+  height: 5rem;
+  margin-top: 1rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+footer {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+footer p + p {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 38rem) {
+  .field {
+    flex-direction: column;
+  }
+
+  .field input {
+    flex: none;
+  }
+
+  .results .profile {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .closeness {
+    grid-column: 1 / -1;
+    margin: 1rem 0.4rem 0.4rem;
+  }
+
+  .results .profile:first-child .closeness {
+    margin-bottom: 1.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton div {
+    animation: none;
+  }
+}
