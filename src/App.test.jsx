@@ -16,8 +16,8 @@ const WES = {
 const DAN = { ...WES, username: 'gaearon', name: 'dan', bio: '', score: 0.15, document_text: '' }
 const FAR = { ...WES, username: 'far', name: 'Far Away', score: 0.05 }
 
-const answer = (body, status = 200) => () =>
-  Promise.resolve(new Response(JSON.stringify(body), { status }))
+const answer = (body, status = 200, headers = {}) => () =>
+  Promise.resolve(new Response(JSON.stringify(body), { status, headers }))
 
 // Each entry answers one part of the internet. Whatever is not listed answers with an empty 200.
 function internet(routes) {
@@ -157,11 +157,14 @@ test('opens one user with the latest projects, straight from GitHub', async () =
   expect(window.location.search).toBe('?user=torvalds')
 })
 
+const HALF_PAST_TEN = String(new Date(2026, 11, 26, 10, 30).getTime() / 1000)
+
 test.each([
-  [404, 'This user does not exist on GitHub.'],
-  [403, 'GitHub is limiting requests from your network for now. Try again in an hour.'],
-])('explains when GitHub answers %i', async (status, message) => {
-  internet({ 'api.github.com': answer({}, status) })
+  [404, {}, 'This user does not exist on GitHub.'],
+  [403, { 'x-ratelimit-reset': HALF_PAST_TEN }, 'GitHub is limiting requests from your network. Try again at 10:30 AM.'],
+  [429, {}, 'GitHub is limiting requests from your network. Try again in a while.'],
+])('explains when GitHub answers %i', async (status, headers, message) => {
+  internet({ 'api.github.com': answer({}, status, headers) })
   render(<App />)
   await search('someone', 'By username')
   expect(await screen.findByText(message)).toBeVisible()

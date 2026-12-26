@@ -8,9 +8,10 @@ const PATIENCE = 150_000
 const BETWEEN_ATTEMPTS = 5_000
 
 export class SearchError extends Error {
-  constructor(kind) {
+  constructor(kind, retryAt) {
     super(kind)
     this.kind = kind
+    this.retryAt = retryAt
   }
 }
 
@@ -24,7 +25,11 @@ async function get(url, signal) {
   }
   if (response.status === 404) throw new SearchError('notFound')
   if (response.status === 422) throw new SearchError('tooShort')
-  if (url.startsWith(GITHUB) && [403, 429].includes(response.status)) throw new SearchError('limit')
+  if (url.startsWith(GITHUB) && [403, 429].includes(response.status)) {
+    // GitHub says when the limit opens again, in seconds.
+    const reset = Number(response.headers.get('x-ratelimit-reset'))
+    throw new SearchError('limit', reset ? new Date(reset * 1000) : undefined)
+  }
   if (!response.ok) throw new SearchError('unavailable')
   return response.json()
 }

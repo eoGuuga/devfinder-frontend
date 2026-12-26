@@ -43,7 +43,7 @@ export function useSearch() {
       if (!controller.signal.aborted) setResult({ status: 'done', mode: nextMode, found })
     } catch (error) {
       if (controller.signal.aborted) return
-      setResult({ status: 'error', kind: error.kind ?? 'unavailable' })
+      setResult({ status: 'error', kind: error.kind ?? 'unavailable', retryAt: error.retryAt })
     }
   }, [])
 

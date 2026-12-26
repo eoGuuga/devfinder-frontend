@@ -132,14 +132,14 @@ export default function App() {
 }
 
 function Answer({ result, t, tryAgain }) {
-  const { status, mode, found, kind } = result
+  const { status, mode, found, kind, retryAt } = result
   const slow = useSlow(status === 'loading')
   const isUser = status === 'done' && mode === 'user'
   const isList = status === 'done' && mode === 'sentence'
 
   let message = ''
   if (status === 'loading') message = slow ? t.waking : t.searching
-  if (status === 'error') message = t.errors[kind]
+  if (status === 'error') message = kind === 'limit' ? t.limit(retryAt) : t.errors[kind]
   if (isUser) message = t.foundUser(found.name)
   if (isList) message = found.length > 0 ? t.found(found.length) : t.nothing
 

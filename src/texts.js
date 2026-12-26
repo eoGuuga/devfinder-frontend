@@ -1,3 +1,6 @@
+const clock = (date, language) =>
+  date.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })
+
 export const texts = {
   pt: {
     title: 'Ache um dev descrevendo o que ele faz',
@@ -25,10 +28,11 @@ export const texts = {
     noProjects: 'Nenhum projeto público.',
     openOnGitHub: 'Abrir no GitHub',
     tryAgain: 'Tentar de novo',
+    limit: (retryAt) =>
+      `O GitHub limitou as consultas da sua internet. Tente de novo ${retryAt ? `às ${clock(retryAt, 'pt-BR')}` : 'daqui a pouco'}.`,
     errors: {
       tooShort: 'Escreva pelo menos três letras.',
       notFound: 'Esse usuário não existe no GitHub.',
-      limit: 'O GitHub limitou as consultas da sua internet por agora. Tente de novo em uma hora.',
       offline: 'Não deu para falar com o servidor. Confira a sua internet.',
       unavailable: 'O servidor não respondeu direito. Tente de novo em um minuto.',
     },
@@ -65,10 +69,11 @@ export const texts = {
     noProjects: 'No public projects.',
     openOnGitHub: 'Open on GitHub',
     tryAgain: 'Try again',
+    limit: (retryAt) =>
+      `GitHub is limiting requests from your network. Try again ${retryAt ? `at ${clock(retryAt, 'en-US')}` : 'in a while'}.`,
     errors: {
       tooShort: 'Write at least three letters.',
       notFound: 'This user does not exist on GitHub.',
-      limit: 'GitHub is limiting requests from your network for now. Try again in an hour.',
       offline: "Couldn't reach the server. Check your connection.",
       unavailable: "The server didn't answer properly. Try again in a minute.",
     },
