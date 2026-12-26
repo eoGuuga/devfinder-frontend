@@ -1,5 +1,7 @@
 # DevFinder, the screen
 
+<img src="public/og.png" alt="DevFinder: find a developer by describing what they do" width="640">
+
 The screen of [DevFinder](https://github.com/eoGuuga/devfinder), a search for GitHub developers in plain sentences. Built with React and Vite, with no other library in the page.
 
 [Try it](https://devfinder-3w8r.onrender.com). There are two ways to search. By sentence, it lists the closest profiles and how far each one is from the first. By username, it opens one profile with its latest projects.
